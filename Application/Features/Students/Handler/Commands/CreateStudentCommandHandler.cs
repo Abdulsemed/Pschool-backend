@@ -22,16 +22,30 @@ public class CreateStudentCommandHandler : IRequestHandler<CreateStudentCommand,
 		BaseResponse response;
 		var studentDto = _mapper.Map<StudentModel>(request.CreateStudent);
 		var parent = await _parentRepository.GetAsync(studentDto.ParentId);
-		parent.Children += 1;
-		await _parentRepository.Update(parent);
-		await _studentRepository.Add(studentDto);
-
-		response = new BaseResponse
+		if(parent ==null)
 		{
-			Message = "Student created successfully",
-			StatusCode = 201,
-			Success = true,
-		};
+			response = new BaseResponse
+			{
+				StatusCode = 400,
+				Message = "Student creation failed",
+				Success = false,
+				Errors = ["parent is not found"]
+			};
+		}
+		else
+		{
+			parent.Children += 1;
+			await _parentRepository.Update(parent);
+			await _studentRepository.Add(studentDto);
+
+			response = new BaseResponse
+			{
+				Message = "Student created successfully",
+				StatusCode = 201,
+				Success = true,
+			};
+
+		}
 
 		return response;
 	}

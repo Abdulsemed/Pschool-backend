@@ -32,24 +32,39 @@ public class UpdateStudentCommandHandler : IRequestHandler<UpdateStudentCommand,
 		}
 		else
 		{
-			if(request.UpdateStudent.ParentId != student.ParentId)
+
+			var previousParent = await _parentRepository.GetAsync(student.ParentId);
+			if(previousParent == null)
 			{
-				var previousParent = await _parentRepository.GetAsync(student.ParentId);
-				var newParent = await _parentRepository.GetAsync(request.UpdateStudent.ParentId);
-				previousParent.Children -= 1;
-				newParent.Children += 1;
+				response = new BaseResponse
+				{
+					Success = false,
+					Message = "Student update failed",
+					StatusCode = 400,
+					Errors = ["Parent not found"]
+				};
+			}
+			else
+			{
+				if(request.UpdateStudent.ParentId != student.ParentId)
+				{
+					var newParent = await _parentRepository.GetAsync(request.UpdateStudent.ParentId);
+					previousParent.Children -= 1;
+					newParent.Children += 1;
+
+				}
+				_mapper.Map(request.UpdateStudent, student);
+				await _studentRepository.Update(student);
+
+				response = new BaseResponse
+				{
+					Message = "Student updated successfully",
+					StatusCode = 200,
+					Success = true,
+					Data = student
+				};
 
 			}
-			_mapper.Map(request.UpdateStudent, student);
-			await _studentRepository.Update(student);
-
-			response = new BaseResponse
-			{
-				Message = "Student updated successfully",
-				StatusCode = 200,
-				Success = true,
-				Data = student
-			};
 
 		}
 
